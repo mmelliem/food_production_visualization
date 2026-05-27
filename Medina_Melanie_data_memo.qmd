@@ -1,0 +1,131 @@
+---
+title: "Data Memo"
+subtitle: |
+  | Final Project 
+  | Data Visualization (STAT 302)
+author: "Melanie Medina"
+pagetitle: "Data Memo Melanie Medina"
+date: today
+
+format:
+  html:
+    toc: true
+    toc-location: left
+    embed-resources: true
+    link-external-newwindow: true
+    fig-dpi: 300
+
+execute:
+  warning: false
+
+from: markdown+emoji 
+reference-location: margin
+citation-location: margin
+---
+
+::: {.callout-tip icon=false}
+
+## Github Repo Link
+
+To link to your github **repo**sitory, appropriately edit the example link below. Meaning replace `https://your-github-repo-url` with your github repo url. Suggest verifying the link works before submitting.
+
+[https://github.com/stat-302-2026-spring/final-project-mmelliem.git](https://github.com/stat-302-2026-spring/final-project-mmelliem.git)
+
+:::
+
+::: {.callout-important}
+## Memo format
+
+Like all other submissions for this course, we expect the memo to be neat and well organized.
+
+You should make this document your own. This is a template. To help with this we have added a date to the yaml above (good whenever writing memos). You should remove this block when making this document your own.
+
+:::
+
+### Data source
+
+Identify and describe your data source(s) with proper citation, such as including links to the data source.
+
+::: {.callout-tip icon=false}
+
+Our World in Data (OWID) already has visualizations but I won't use the same ones. I'm not sure if I'll use all these datasets but I will finalize that in the project.  
+
+- Poore and Nemecek (2018) – processed by Our World in Data. “Land use”. Poore and Nemecek, “Reducing food's environmental impacts through producers and consumers”. [Link](https://ourworldindata.org/grapher/environmental-footprint-milks.csv?v=1&csvType=full&useColumnShortNames=true)
+
+- “Greenhouse gas emissions per 1000 kilocalories”. Our World in Data (2026). Data adapted from Poore and Nemecek. [Link](https://archive.ourworldindata.org/20260518-090244/grapher/ghg-kcal-poore.html)
+
+- “Yearly per capita supply of all meat”. Our World in Data (2026). Data adapted from Food and Agriculture Organization of the United Nations. [Link](https://archive.ourworldindata.org/20260518-090244/grapher/meat-supply-per-person.html)
+
+- “Total meat production”. Hannah Ritchie, Pablo Rosado, and Max Roser (2023) - “Agricultural Production”. Data adapted from Food and Agriculture Organization of the United Nations. [Link](https://archive.ourworldindata.org/20260518-083815/grapher/meat-production-tonnes.html)
+
+- Food and Agriculture Organization of the United Nations (2025) – with major processing by Our World in Data. “Game meat production – UN FAO”. Food and Agriculture Organization of the United Nations, “Production: Crops and livestock products” [Link](https://ourworldindata.org/grapher/global-meat-production-by-livestock-type.csv?v=1&csvType=full&useColumnShortNames=true)
+
+- “Aquaculture production”. Our World in Data (2026). Data adapted from Food and Agriculture Organization of the United Nations (FAO), via World Bank. [Link](https://archive.ourworldindata.org/20260518-093348/grapher/aquaculture-farmed-fish-production.html)
+
+- Clark et al. (2022) – processed by Our World in Data. “Land use per kilogram” [dataset]. Clark et al., “Estimating the environmental impacts of 57,000 food products”. [Link](https://ourworldindata.org/explorers/food-footprints.csv?v=1&csvType=full&useColumnShortNames=true&Commodity+or+Specific+Food+Product=Specific+food+products&Environmental+Impact=Land+use&Kilogram+%2F+Protein+%2F+Calories=Compare+nutritional+units&By+stage+of+supply+chain=false)
+
+- Food and Agriculture Organization of the United Nations (2025) – processed by Our World in Data. “Daily per capita supply of proteins from animal products”. Food and Agriculture Organization of the United Nations, “Food Balances: Food Balances (-2013, old methodology and population)”; Food and Agriculture Organization of the United Nations, “Food Balances: Food Balances (2010-)”. [Link](https://ourworldindata.org/grapher/daily-protein-supply-from-animal-and-plant-based-foods.csv?v=1&csvType=full&useColumnShortNames=true)
+
+- Food and Agriculture Organization of the United Nations (2025) – with major processing by Our World in Data. “Animal protein – FAO”. Food and Agriculture Organization of the United Nations, “Food Balances: Food Balances (-2013, old methodology and population)”; Food and Agriculture Organization of the United Nations, “Food Balances: Food Balances (2010-)”. [Link](https://ourworldindata.org/grapher/daily-protein-supply-of-animal-origin-vs-plant-origin.csv?v=1&csvType=full&useColumnShortNames=true)
+
+- Sentience Institute (2025) – processed by Our World in Data. “Dietary choices and meat-eating - Share of respondents that answered 'Strongly agree'”. Sentience Institute, “Animals, Food, and Technology”. [Link](https://ourworldindata.org/grapher/survey-dietary-choices-sentience.csv?v=1&csvType=full&useColumnShortNames=true)
+
+:::
+
+### Why this data
+
+The reason for your choice of data. Is it interesting to you? Challenging? Is this part of a larger research project? State any questions of interest that might be motivating your choice of data. Include any other motivations or background that you believe to be relevant.
+
+In general, we want to know what sort of questions you are trying to answer or what story you are trying to convey. Maybe you are just exploring a topic that is interesting to you and you are prospecting for a story to tell and that is okay too.
+
+::: {.callout-tip icon=false}
+
+I chose datasets related to food production since I think it's a very important and under-discussed topic. On social media, conversations around food production are highly sensationalized and impacted by interest groups that use inaccurate or cherry-picked data to sway public opinion. There are many ideological positions on plant-based diets, meat-based diets, and other derivatives that are not grounded in credible and objective facts. To deal with this problem, I'll attempt to present credible research to the best of my ability in a clear and accessible way. My focus will be on environmental impact of agricultural products and human consumption. 
+
+I'm also want to learn how to make data visualizations accessible for blind and low-vision people, so if time allows, I'd like to follow accessibility guidelines (using shinya11y or tables). 
+
+:::
+
+### Visualization plan
+
+Share your plan for visualizing the data. Are you going with a presentation and static graphics, a presentation with a mix of animated and static graphics, or will you attempt to build an app/dashboard?
+
+This is just an initial plan and you don't have to stick to it.
+
+::: {.callout-tip icon=false}
+
+I plan to make a Shiny app with the following components which may change:
+
+- Map / heatmaps: world meat production and supply
+
+- Animated linegraph: meat & aquaculture production over time
+
+- Barcharts & tables: environmental footprints of common products, attitudes on dietary choices
+
+- Text blurbs, images, links
+
+:::
+
+### Initial data issues
+
+Have you been able to download the data and read it into R? If not, where are you getting stuck?
+
+Have you been able to examine the data a little? If yes, have you spotted any potential issues like difficult data wrangling or data quality issues, such as a significant amount of missing data?
+
+::: {.callout-tip icon=false}
+
+The OWID data is easy to use since it is composed of clean and consistently formatted CSVs. There aren't many missing values and I don't anticipate that much data wrangling will be necessary, but I will double check as I complete my project. 
+
+:::
+
+### Misc
+
+Students are encouraged to add any other information that they think would be useful to communicate about their data and their plan.
+
+If you are seeking permission to work with a partner or partners then you should indicate it at the top of this memo (add a new section). Should include how you plan to work together or why working together makes sense for the project.
+
+
+
+
+
+
