@@ -49,10 +49,8 @@ world_map <- read_sf("data/world.shp")
 animal_foods <- c("Cheese", "Fish (farmed)", "Prawns (farmed)", "Beef (dairy herd)",
                   "Lamb & Mutton", "Pig Meat", "Beef (beef herd)", "Poultry Meat",
                   "Milk", "Eggs")
-classify_food <- function(e) {dplyr::case_when(
-  e %in% animal_foods ~ "Animal-based", TRUE ~ "Plant-based")}
-
-anim_gif_path <- tempfile(fileext = ".gif")
+classify_food <- function(x) {dplyr::case_when(
+  x %in% animal_foods ~ "Animal-based", TRUE ~ "Plant-based")}
 
 prod_long <- prod_type |>
   left_join(aqua_world |> select(Year, aquaculture), by = "Year") |>
@@ -60,31 +58,10 @@ prod_long <- prod_type |>
                names_to = "type", values_to = "tonnes") |>
   mutate(
     million_tonnes = tonnes / 1e6,
-    type = recode(type,
-                  beef = "Beef & Buffalo",
-                  pork = "Pork",
-                  poultry = "Poultry",
-                  sheep = "Sheep & Goat",
-                  eggs = "Eggs",
-                  aquaculture = "Aquaculture"
-    )
+    type = recode(type, beef = "Beef & Buffalo", pork = "Pork", poultry = "Poultry",
+                  sheep = "Sheep & Goat", eggs = "Eggs", aquaculture = "Aquaculture")
   ) |>
   filter(!is.na(million_tonnes))
-
-animate(
-  ggplot(prod_long, aes(x = Year, y = million_tonnes, color = type)) +
-    geom_line(linewidth = 1.1) + geom_point(size = 2) +
-    scale_color_brewer(palette = "Set2") +
-    labs(title = "Global Meat Production from 1961-2023",
-         subtitle = "In million metric tonnes of food produced",
-         x = NULL, y = "Million metric tonnes", caption = "Source: Our World in Data / FAO") +
-    theme_minimal(base_size = 13) +
-    theme(legend.position = "bottom", legend.title = element_blank(),
-          plot.title = element_text()) +
-    transition_reveal(Year),
-  fps = 24, duration = 10, width = 1500, height = 1000,
-  renderer = gifski_renderer(anim_gif_path)
-)
 
 
 # UI
@@ -120,7 +97,7 @@ ui <- page_navbar(
   nav_panel("Meat Production Over Time",
     card(
       tabsetPanel(
-        tabPanel("Plot",  imageOutput("anim_lines", height = "1000")),
+        tabPanel("Plot",  imageOutput("anim_lines", height = "700")),
         tabPanel("Table", gt_output("line_table"))
       )
     )
@@ -148,33 +125,33 @@ ui <- page_navbar(
   
   nav_panel("Milk Comparison",
     layout_columns(col_widths = c(10, 2),
-                   card(
-                     tabsetPanel(
-                       tabPanel("Plot",  plotOutput("milks_plot", height = "380px")),
-                       tabPanel("Table", gt_output("milks_table"))
-                     )
-                   ),
-                   card(
-                     card_header("What eutrophication means"),
-                     tags$p(style = "font-size: 13px; line-height: 1.8;",
-                              "Eutrophication is excess nutrient runoff that causes algae to decompose. This creates dead zones where aquatic life cannot survive.")
-                   )
+       card(
+         tabsetPanel(
+           tabPanel("Plot",  plotOutput("milks_plot", height = "380px")),
+           tabPanel("Table", gt_output("milks_table"))
+         )
+       ),
+       card(
+         card_header("What eutrophication means"),
+         tags$p(style = "font-size: 13px; line-height: 1.8;",
+                "Eutrophication is excess nutrient runoff that causes algae to decompose. This creates dead zones where aquatic life cannot survive.")
+       )
     )
   ),
   
   nav_panel("Feed Conversion",
-    layout_columns(col_widths = c(10, 2),
-                   card(
-                     tabsetPanel(
-                       tabPanel("Plot",  plotOutput("feed_plot", height = "360px")),
-                       tabPanel("Table", gt_output("feed_table"))
-                     )
-                   ),
-                   card(
-                     card_header("What this means"),
-                     tags$p(style = "font-size: 13px; line-height: 1.8;",
-                            "The feed conversion ratio is kilograms of crop feed required to produce one kilogram of edible food. Mycoprotein is a fermented fungus (not lab-grown meat) that requires less feed to produce than animal proteins.")
-                   )
+    layout_columns(col_widths = c(9, 3),
+       card(
+         tabsetPanel(
+           tabPanel("Plot",  plotOutput("feed_plot", height = "360px")),
+           tabPanel("Table", gt_output("feed_table"))
+         )
+       ),
+       card(
+         card_header("What this means"),
+         tags$p(style = "font-size: 13px; line-height: 1.8;",
+                "The feed conversion ratio is kilograms of crop feed required to produce one kilogram of edible food. Mycoprotein is a fermented fungus (not lab-grown meat) that requires less feed to produce than animal proteins.")
+       )
     )
   ),
   
@@ -286,26 +263,11 @@ server <- function(input, output, session) {
   
   # Production timeline
   output$anim_lines <- renderImage({
-    list(src = anim_gif_path, contentType = "image/gif", width = "100%", height = "auto")
+    list(
+      src = "www/global_meat_production.gif",
+      contentType = "image/gif"
+    )
   }, deleteFile = FALSE)
-  
-  output$line_table <- render_gt({
-    prod_long |>
-      select(Year, Type = type, `Million tonnes` = million_tonnes) |>
-      pivot_wider(names_from = Type, values_from = `Million tonnes`) |>
-      arrange(Year) |>
-      gt() |>
-      tab_header(title = md("Global Production Over Time from 1961-2023 (Million Metric Tonnes)")) |>
-      fmt_number(decimals = 2) |>
-      gt_color_rows(columns = `Beef & Buffalo`, palette = c("white", "#A0522D")) |>
-      gt_color_rows(columns = Pork,  palette = c("white", "#CD853F")) |>
-      gt_color_rows(columns = Poultry, palette = c("white", "#5F9E6E")) |>
-      gt_color_rows(columns = `Sheep & Goat`, palette = c("white", "#8B7355")) |>
-      gt_color_rows(columns = Eggs, palette = c("white", "#E8C84A")) |>
-      gt_color_rows(columns = Aquaculture, palette = c("white", "#4A8FA8")) |>
-      tab_source_note(md("Source: Our World in Data / FAO")) |>
-      opt_stylize(style = 1)
-  })
   
   # Environmental footprint 
   output$footprint_plot <- renderPlot({
