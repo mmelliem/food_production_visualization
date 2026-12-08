@@ -4,45 +4,32 @@
 # Read libraries
 
 library(shiny)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(readr)
+library(stringr)
+library(forcats)
 library(bslib)
-library(tidyverse)
 library(gt)
 library(gtExtras)
 library(sf)
-library(gganimate)
-library(gifski)
 library(scales)
 
 # Read data
 
-ghg <- read_csv("data/greenhouse-gas-emissions-per-kilogram-of-food-product.csv") |>
-  rename(ghg = `Greenhouse gas emissions per kilogram`) |> filter(Year == max(Year))
-land <- read_csv("data/land-use-per-kilogram-of-food-product.csv") |>
-  rename(land = `Land use per kilogram`) |> filter(Year == max(Year))
-water <- read_csv("data/freshwater-withdrawals-per-kilogram-of-food-product.csv") |>
-  rename(water = `Freshwater withdrawals per kilogram`) |> filter(Year == max(Year))
+ghg <- readRDS("data/ghg.rds")
+land <- readRDS("data/land.rds")
+water <- readRDS("data/water.rds")
+milks <- readRDS("data/milks.rds")
+prod_type <- readRDS("data/prod_type.rds")
+aqua_world <- readRDS("data/aqua_world.rds")
+meat_type <- readRDS("data/meat_type.rds")
+feed <- readRDS("data/feed.rds")
+survey <- readRDS("data/survey.rds")
 
-milks <- read_csv("data/environmental-footprint-milks.csv") |>
-  rename(land_use = `Land use`, ghg_emissions = `Greenhouse gas emissions`,
-         freshwater = `Freshwater use`, eutro = Eutrophication)
-
-prod_type <- read_csv("data/global-meat-projections-to-2050.csv") |>
-  rename(beef = `Beef and Buffalo`, pork = Pigmeat, sheep = `Sheep and goat`,
-         eggs = Eggs, poultry = Poultry) |>
-  filter(Entity == "World", Year <= 2023)
-
-aqua_world <- read_csv("data/aquaculture-farmed-fish-production.csv") |>
-  rename(aquaculture = `Aquaculture production (metric tons)`) |>
-  filter(Entity == "World", !is.na(aquaculture))
-
-meat_type <- read_csv("data/per-capita-meat-type.csv") |>
-  rename(poultry = Poultry, beef = `Beef and buffalo`, sheep = `Sheep and goat`,
-         pork = Pork, other = `Other meats`, seafood = `Fish and seafood`)
-
-feed <- read_csv("data/feed-required-to-produce-one-kilogram-of-meat-or-dairy-product.csv") |>
-  rename(feed_ratio = `Feed conversion ratio (Alexander et al. (2016))`)
-survey <- read_csv("data/survey-dietary-choices-sentience.csv")
-world_map <- read_sf("data/world.shp")
+world_map <- read_sf("data/world.shp") |>
+  st_simplify(dTolerance = 0.01, preserveTopology = TRUE)
 
 # Variables for later use
 
@@ -58,8 +45,8 @@ prod_long <- prod_type |>
                names_to = "type", values_to = "tonnes") |>
   mutate(
     million_tonnes = tonnes / 1e6,
-    type = recode(type, beef = "Beef & Buffalo", pork = "Pork", poultry = "Poultry",
-                  sheep = "Sheep & Goat", eggs = "Eggs", aquaculture = "Aquaculture")
+    type = recode(type, poultry = "Poultry", beef = "Beef & Buffalo", pork = "Pork",
+                  sheep = "Sheep & Goat", aquaculture = "Aquaculture", eggs = "Eggs")
   ) |>
   filter(!is.na(million_tonnes))
 
@@ -68,9 +55,7 @@ prod_long <- prod_type |>
 
 ui <- page_navbar(
   title = "Impacts of Food Production",
-  theme = bs_theme(bootswatch = "flatly",
-           base_font    = font_google("Inter"),
-           heading_font = font_google("Playfair Display")),
+  theme = bs_theme(bootswatch = "flatly"),
   
   nav_panel("Global Meat Consumption",
     layout_sidebar(
@@ -242,18 +227,18 @@ server <- function(input, output, session) {
       mutate(total = rowSums(across(c(poultry, beef, sheep, pork, other, seafood)), na.rm = TRUE)) |>
       slice_max(order_by = total, n = 20) |>
       select(Country = Entity, Poultry = poultry, `Beef & Buffalo` = beef,
-             `Sheep & Goat` = sheep, Pork = pork, `Fish & Seafood` = seafood,
+             Pork = pork, `Sheep & Goat` = sheep, `Fish & Seafood` = seafood,
              `Other Meats` = other, Total = total) |>
       arrange(desc(Total)) |>
       gt() |>
       tab_header(title = md("Top 20 Countries: Per Capita Meat & Seafood"),
                  subtitle = md(paste0("kg / person / year -", yr))) |>
       fmt_number(decimals = 1) |>
-      tab_style(locations = cells_body(columns = Total)) |>
+      tab_style(style = cell_text(weight = "bold"), locations = cells_body(columns = Total)) |>
       gt_color_rows(columns = Poultry, palette = c("white", "#5F9E6E")) |>
       gt_color_rows(columns = `Beef & Buffalo`, palette = c("white", "#A0522D")) |>
-      gt_color_rows(columns = `Sheep & Goat`,  palette = c("white", "#8B7355")) |>
-      gt_color_rows(columns = Pork, palette = c("white", "#CD853F")) |>
+      gt_color_rows(columns = Pork, palette = c("white", "#8B7355")) |>
+      gt_color_rows(columns = `Sheep & Goat`,  palette = c("white", "#CD853F")) |>
       gt_color_rows(columns = `Fish & Seafood`, palette = c("white", "#4A8FA8")) |>
       gt_color_rows(columns = `Other Meats`,  palette = c("white", "#9A9690")) |>
       gt_color_rows(columns = Total,  palette = c("white", "#2C3E50")) |>
@@ -268,6 +253,45 @@ server <- function(input, output, session) {
       contentType = "image/gif"
     )
   }, deleteFile = FALSE)
+  
+  output$line_table <- render_gt({
+    prod_long |>
+      select(Year, type, million_tonnes) |>
+      pivot_wider(
+        names_from = type,
+        values_from = million_tonnes
+      ) |>
+      mutate(
+        total = rowSums(
+          across(c(Poultry, `Beef & Buffalo`, Pork,
+                   `Sheep & Goat`, Aquaculture, Eggs)),
+          na.rm = TRUE
+        )
+      ) |>
+      arrange(Year) |>
+      select(
+        Year, Poultry, `Beef & Buffalo`, Pork,
+        `Sheep & Goat`, Aquaculture, Eggs, Total = total
+      ) |>
+      gt() |>
+      tab_header(
+        title = md("Global Meat Production Over Time"),
+        subtitle = md("Annual production in million tonnes")
+      ) |>
+      fmt_number(columns = -Year, decimals = 1) |>
+      fmt_number(columns = Year, decimals = 0, use_seps = FALSE) |>
+      gt_color_rows(columns = Poultry, palette = c("white", "#5F9E6E")) |>
+      gt_color_rows(columns = `Beef & Buffalo`, palette = c("white", "#A0522D")) |>
+      gt_color_rows(columns = Pork, palette = c("white", "#CD853F")) |>
+      gt_color_rows(columns = `Sheep & Goat`, palette = c("white", "#8B7355")) |>
+      gt_color_rows(columns = Aquaculture, palette = c("white", "#4A8FA8")) |>
+      gt_color_rows(columns = Eggs, palette = c("white", "#9A9690")) |>
+      gt_color_rows(columns = Total, palette = c("white", "#2C3E50")) |>
+      tab_source_note(
+        md("Source: Our World in Data / FAO")
+      ) |>
+      opt_stylize(style = 1)
+  })
   
   # Environmental footprint 
   output$footprint_plot <- renderPlot({
